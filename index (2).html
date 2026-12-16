@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Zealand Quiz — Kia Ora!</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 30px;
+      max-width: 650px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+    h1 { text-align: center; margin-top: 0; font-size: 2rem; }
+    .subtitle { text-align: center; color: #b0c4de; margin-bottom: 20px; }
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 12px 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+    .timer { color: #ffdd57; }
+    .elo { color: #48c774; }
+    .bonus { color: #3298dc; font-size: 0.9rem; margin-left: 6px; }
+    .question { font-size: 1.25rem; margin-bottom: 20px; line-height: 1.4; }
+    .options { display: flex; flex-direction: column; gap: 12px; }
+    .option-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid transparent;
+      color: #fff;
+      padding: 14px 18px;
+      border-radius: 12px;
+      text-align: left;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .option-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .option-btn.correct { background: #23d160; border-color: #1aaf50; color: #000; font-weight: bold; }
+    .option-btn.wrong { background: #ff3860; border-color: #d9264b; }
+    .option-btn:disabled { cursor: default; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 25px;
+    }
+    .next-btn, .restart-btn {
+      background: #00d1b2;
+      color: #000;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .next-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .next-btn:hover:not(:disabled), .restart-btn:hover { transform: scale(1.03); }
+    .result-box { text-align: center; display: none; }
+    .level-badge {
+      display: inline-block;
+      background: linear-gradient(45deg, #f39c12, #e74c3c);
+      padding: 10px 25px;
+      border-radius: 30px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+    .final-elo { font-size: 1.4rem; margin-bottom: 25px; color: #48c774; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Kia Ora! New Zealand Quiz</h1>
+    <p class="subtitle">Answer fast to earn speed bonus ELO (Max 3500 ELO)!</p>
+
+    <div id="quiz-screen">
+      <div class="stats">
+        <div class="timer">⏱ <span id="time-left">15</span> s</div>
+        <div class="elo">🏆 <span id="elo-score">0</span> ELO <span class="bonus" id="speed-bonus">+150</span></div>
+      </div>
+
+      <div class="question" id="question-text">Loading question...</div>
+      <div class="options" id="options-container"></div>
+
+      <div class="footer">
+        <span id="progress-text">Question 1 of 10</span>
+        <button class="next-btn" id="next-btn" disabled>Next →</button>
+      </div>
+    </div>
+
+    <div class="result-box" id="result-screen">
+      <h2>Quiz Completed!</h2>
+      <div class="level-badge" id="final-level">Level 1</div>
+      <div class="final-elo"><span id="final-elo-value">0</span> / 3500 ELO</div>
+      <button class="restart-btn" id="restart-btn">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        q: "What is the capital city of New Zealand?",
+        options: ["Auckland", "Wellington", "Christchurch", "Queenstown"],
+        answer: 1
+      },
+      {
+        q: "Who are the indigenous Polynesian people of New Zealand?",
+        options: ["Aborigines", "Māori", "Inuit", "Sami"],
+        answer: 1
+      },
+      {
+        q: "What is the Māori name for New Zealand?",
+        options: ["Aotearoa", "Te Papa", "Kia Ora", "Pounamu"],
+        answer: 0
+      },
+      {
+        q: "Which flightless bird is a famous national symbol of New Zealand?",
+        options: ["Emu", "Cassowary", "Kiwi", "Kakapo"],
+        answer: 2
+      },
+      {
+        q: "What is the traditional Māori war dance called?",
+        options: ["Haka", "Salsa", "Hula", "Polka"],
+        answer: 0
+      },
+      {
+        q: "Which famous movie trilogy was filmed across New Zealand?",
+        options: ["Harry Potter", "Star Wars", "The Lord of the Rings", "Pirates of the Caribbean"],
+        answer: 2
+      },
+      {
+        q: "How many main islands make up New Zealand?",
+        options: ["One", "Two", "Three", "Four"],
+        answer: 1
+      },
+      {
+        q: "What is the highest mountain in New Zealand?",
+        options: ["Mount Taranaki", "Mount Ruapehu", "Aoraki / Mount Cook", "Mount Ngauruhoe"],
+        answer: 2
+      },
+      {
+        q: "What does the Māori greeting 'Kia Ora' mean?",
+        options: ["Goodbye", "Thank you", "Hello / Be well", "Good night"],
+        answer: 2
+      },
+      {
+        q: "What is the national rugby union team of New Zealand called?",
+        options: ["Wallabies", "Springboks", "All Blacks", "Silver Ferns"],
+        answer: 2
+      }
+    ];
+
+    let currentIdx = 0;
+    let elo = 0;
+    let timeLeft = 15;
+    let timerInterval = null;
+    let answered = false;
+
+    const timeEl = document.getElementById("time-left");
+    const eloEl = document.getElementById("elo-score");
+    const bonusEl = document.getElementById("speed-bonus");
+    const questionEl = document.getElementById("question-text");
+    const optionsEl = document.getElementById("options-container");
+    const progressEl = document.getElementById("progress-text");
+    const nextBtn = document.getElementById("next-btn");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+
+    function startQuiz() {
+      currentIdx = 0;
+      elo = 0;
+      eloEl.textContent = "0";
+      quizScreen.style.display = "block";
+      resultScreen.style.display = "none";
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      answered = false;
+      nextBtn.disabled = true;
+      timeLeft = 15;
+      timeEl.textContent = timeLeft;
+      bonusEl.textContent = "+150";
+
+      const qData = questions[currentIdx];
+      questionEl.textContent = qData.q;
+      progressEl.textContent = `Question ${currentIdx + 1} of ${questions.length}`;
+      optionsEl.innerHTML = "";
+
+      qData.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => selectAnswer(idx, btn);
+        optionsEl.appendChild(btn);
+      });
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+        bonusEl.textContent = `+${timeLeft * 10}`;
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function selectAnswer(selectedIdx, btn) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerInterval);
+
+      const correctIdx = questions[currentIdx].answer;
+      const allBtns = optionsEl.querySelectorAll(".option-btn");
+
+      allBtns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === correctIdx) b.classList.add("correct");
+      });
+
+      if (selectedIdx === correctIdx) {
+        const earned = 200 + timeLeft * 10;
+        elo = Math.min(3500, elo + earned);
+        eloEl.textContent = elo;
+      } else {
+        btn.classList.add("wrong");
+      }
+
+      nextBtn.disabled = false;
+    }
+
+    function handleTimeout() {
+      answered = true;
+      const correctIdx = questions[currentIdx].answer;
+      const allBtns = optionsEl.querySelectorAll(".option-btn");
+      allBtns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === correctIdx) b.classList.add("correct");
+      });
+      nextBtn.disabled = false;
+    }
+
+    function getLevel(score) {
+      if (score <= 500) return "Level 1";
+      if (score <= 750) return "Level 2";
+      if (score <= 900) return "Level 3";
+      if (score <= 1050) return "Level 4";
+      if (score <= 1200) return "Level 5";
+      if (score <= 1350) return "Level 6";
+      if (score <= 1530) return "Level 7";
+      if (score <= 1750) return "Level 8";
+      if (score <= 2000) return "Level 9";
+      return "Level 10";
+    }
+
+    function showResults() {
+      quizScreen.style.display = "none";
+      resultScreen.style.display = "block";
+      document.getElementById("final-level").textContent = getLevel(elo);
+      document.getElementById("final-elo-value").textContent = elo;
+    }
+
+    nextBtn.onclick = () => {
+      currentIdx++;
+      if (currentIdx < questions.length) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    };
+
+    document.getElementById("restart-btn").onclick = startQuiz;
+
+    startQuiz();
+  </script>
+</body>
+</html>
