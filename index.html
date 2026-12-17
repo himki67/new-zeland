@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Quiz: From New Zealand to Good Deeds</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.25), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.25), transparent 45%),
+        linear-gradient(135deg, #06283d 0%, #0f4c75 45%, #1b6ca8 75%, #2ec4b6 100%);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Falling Snow Canvas */
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Main Glass Card */
+    .quiz-card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 740px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    /* Blinking Garland along top edge */
+    .garland {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 9px 14px 13px;
+      background: rgba(9, 14, 28, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .bulb {
+      width: 12px;
+      height: 16px;
+      border-radius: 50% 50% 45% 45%;
+      position: relative;
+      animation: blinkBulb 1.5s infinite alternate;
+    }
+
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 6px;
+      height: 4px;
+      background: #475569;
+      border-radius: 2px;
+    }
+
+    .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 12px #ef4444; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #facc15; box-shadow: 0 0 12px #facc15; animation-delay: 0.35s; }
+    .bulb:nth-child(4n+3) { background: #22c55e; box-shadow: 0 0 12px #22c55e; animation-delay: 0.7s; }
+    .bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; animation-delay: 1.05s; }
+
+    @keyframes blinkBulb {
+      0% { opacity: 0.35; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    .card-body {
+      padding: 30px 32px 34px;
+    }
+
+    /* Header */
+    .header-title {
+      font-size: 1.85rem;
+      font-weight: 800;
+      text-align: center;
+      color: #ffffff;
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+
+    .header-subtitle {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.98rem;
+      font-weight: 500;
+      margin-bottom: 26px;
+    }
+
+    /* Start Form */
+    .start-box {
+      max-width: 440px;
+      margin: 0 auto 26px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .name-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      font-size: 1rem;
+      outline: none;
+      margin-bottom: 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .name-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.35);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    /* Quiz Top Bar */
+    .quiz-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px 18px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .pill-elo { color: #38bdf8; }
+    .pill-time { color: #fbbf24; }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #eab308, #ef4444);
+      transition: width 0.15s linear;
+    }
+
+    .question-box {
+      font-size: 1.28rem;
+      font-weight: 700;
+      line-height: 1.45;
+      color: #f8fafc;
+      margin-bottom: 20px;
+    }
+
+    .options-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 15px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.75);
+      color: #f8fafc;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      transform: translateX(3px);
+    }
+
+    .option-btn.correct {
+      background: rgba(22, 163, 74, 0.85);
+      border-color: #4ade80;
+      font-weight: 700;
+    }
+
+    .option-btn.wrong {
+      background: rgba(220, 38, 38, 0.85);
+      border-color: #f87171;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    /* Result Summary Grid (Matches Reference Layout) */
+    .result-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .result-player {
+      text-align: center;
+      color: #94a3b8;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 560px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .stat-value.elo-accent {
+      color: #38bdf8;
+    }
+
+    /* FACEIT-style Level Badge */
+    .faceit-badge {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 3px solid #38bdf8;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      font-weight: 900;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Leaderboard Section (Matches Reference Columns: #, Player, ELO, Level, Score) */
+    .leaderboard-section {
+      margin-top: 26px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+
+    .lb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .lb-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .lb-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    .refresh-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .refresh-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      padding: 10px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+
+    th {
+      color: #94a3b8;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .lvl-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    /* Beach Snowman in Bottom Right */
+    .snowman-corner {
+      position: fixed;
+      bottom: 12px;
+      right: 16px;
+      z-index: 6;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Falling Snow Canvas -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Holiday Snowman on Lounger -->
+  <div class="snowman-corner" aria-hidden="true">
+    <svg width="128" height="98" viewBox="0 0 130 100">
+      <path d="M15 82 L85 82 L112 52 L118 57 L88 89 L15 89 Z" fill="#f97316"/>
+      <line x1="25" y1="89" x2="25" y2="98" stroke="#cbd5e1" stroke-width="3"/>
+      <line x1="80" y1="89" x2="80" y2="98" stroke="#cbd5e1" stroke-width="3"/>
+      <circle cx="48" cy="70" r="14" fill="#ffffff"/>
+      <circle cx="70" cy="64" r="11" fill="#ffffff"/>
+      <circle cx="88" cy="52" r="9" fill="#ffffff"/>
+      <rect x="84" y="48" width="11" height="4" rx="1" fill="#0f172a"/>
+      <polygon points="95,52 104,54 95,55" fill="#fb923c"/>
+      <polygon points="56,50 66,50 64,63 58,63" fill="#fef08a"/>
+      <line x1="62" y1="50" x2="67" y2="42" stroke="#ef4444" stroke-width="2"/>
+      <circle cx="57" cy="49" r="3.5" fill="#facc15"/>
+    </svg>
+  </div>
+
+  <div class="quiz-card">
+    <div class="garland" id="garland"></div>
+
+    <div class="card-body">
+      <!-- ==================== START VIEW ==================== -->
+      <div id="start-view">
+        <h1 class="header-title">🌍 From New Zealand to Good Deeds 🥝</h1>
+        <p class="header-subtitle">Interactive School Quiz • Lessons 8 &amp; 9</p>
+
+        <div class="start-box">
+          <label class="input-label" for="player-name">Your Name (for the Leaderboard):</label>
+          <input
+            type="text"
+            id="player-name"
+            class="name-input"
+            placeholder="Enter your name..."
+            maxlength="24"
+            autocomplete="off"
+          />
+          <button class="btn btn-primary" id="start-btn">Start Quiz 🚀</button>
+        </div>
+
+        <div class="leaderboard-section">
+          <div class="lb-top">
+            <div class="lb-title">🏆 Top Players Leaderboard</div>
+          </div>
+          <div class="lb-status-row">
+            <span id="lb-mode-start">Local Storage Mode • Unique Players</span>
+            <button class="refresh-btn" onclick="renderAllLeaderboards()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>ELO</th>
+                  <th>Level</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="start-lb-body">
+                <tr><td colspan="5" style="text-align:center;color:#94a3b8;">Loading leaderboard...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== QUIZ VIEW ==================== -->
+      <div id="quiz-view" class="hidden">
+        <div class="quiz-topbar">
+          <div>Question <span id="q-progress">1 / 10</span></div>
+          <div class="pill pill-elo">ELO: <span id="live-elo">0</span></div>
+          <div class="pill pill-time">⏱ <span id="live-timer">15 s</span></div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="timer-fill"></div>
+        </div>
+
+        <div class="question-box" id="question-text"></div>
+        <div class="options-list" id="options-list"></div>
+      </div>
+
+      <!-- ==================== RESULT VIEW ==================== -->
+      <div id="result-view" class="hidden">
+        <h2 class="result-title">Quiz Completed! 🎉</h2>
+        <p class="result-player" id="result-player-name"></p>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Correct</div>
+            <div class="stat-value" id="res-correct">0 / 10</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Final ELO</div>
+            <div class="stat-value elo-accent" id="res-elo">0</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Rank Level</div>
+            <div class="faceit-badge" id="res-level-badge">1</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="play-again-btn">Play Again 🔄</button>
+
+        <div class="leaderboard-section">
+          <div class="lb-top">
+            <div class="lb-title">🏆 Top Players Leaderboard</div>
+          </div>
+          <div class="lb-status-row">
+            <span id="lb-mode-end">Local Storage Mode • Unique Players</span>
+            <button class="refresh-btn" onclick="renderAllLeaderboards()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>ELO</th>
+                  <th>Level</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="end-lb-body">
+                <tr><td colspan="5" style="text-align:center;color:#94a3b8;">Loading leaderboard...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ================= GARLAND ================= */
+    const garland = document.getElementById("garland");
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement("div");
+      b.className = "bulb";
+      garland.appendChild(b);
+    }
+
+    /* ================= SNOWFALL ================= */
+    const canvas = document.getElementById("snow-canvas");
+    const ctx = canvas.getContext("2d");
+    let W = (canvas.width = window.innerWidth);
+    let H = (canvas.height = window.innerHeight);
+
+    window.addEventListener("resize", () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    });
+
+    const flakes = Array.from({ length: 100 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 3.2 + 1.1,
+      vy: Math.random() * 1.4 + 0.55,
+      vx: Math.random() * 0.8 - 0.4,
+      alpha: Math.random() * 0.6 + 0.35
+    }));
+
+    function animateSnow() {
+      ctx.clearRect(0, 0, W, H);
+      for (const f of flakes) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+        ctx.fill();
+
+        f.y += f.vy;
+        f.x += f.vx;
+
+        if (f.y > H) {
+          f.y = -6;
+          f.x = Math.random() * W;
+        }
+        if (f.x > W) f.x = 0;
+        if (f.x < 0) f.x = W;
+      }
+      requestAnimationFrame(animateSnow);
+    }
+    animateSnow();
+
+    /* ================= QUESTIONS (LESSONS 8 & 9) ================= */
+    const QUESTIONS = [
+      { q: "What is the capital city of New Zealand?", options: ["Wellington", "Auckland", "Christchurch", "Queenstown"], answer: "Wellington" },
+      { q: "Who are the indigenous Polynesian people of New Zealand?", options: ["Māori", "Inuit", "Aborigines", "Sami"], answer: "Māori" },
+      { q: "Which flightless bird is the national symbol of New Zealand?", options: ["Kiwi", "Emu", "Puffin", "Albatross"], answer: "Kiwi" },
+      { q: "What is the traditional Māori posture dance called?", options: ["Haka", "Salsa", "Flamenco", "Tango"], answer: "Haka" },
+      { q: "What nickname do people from New Zealand use for themselves?", options: ["Kiwis", "Aussies", "Canucks", "Brits"], answer: "Kiwis" },
+      { q: "How many main islands form New Zealand?", options: ["Two (North Island & South Island)", "Three", "Four", "One"], answer: "Two (North Island & South Island)" },
+      { q: "What does 'Aotearoa', the Māori name for New Zealand, translate to?", options: ["Land of the Long White Cloud", "Land of Fire and Ice", "Southern Paradise", "Emerald Island"], answer: "Land of the Long White Cloud" },
+      { q: "Which is the largest city in New Zealand?", options: ["Auckland", "Wellington", "Hamilton", "Dunedin"], answer: "Auckland" },
+      { q: "What is the highest mountain peak in New Zealand?", options: ["Aoraki / Mount Cook", "Mount Taranaki", "Mount Ruapehu", "Mount Eden"], answer: "Aoraki / Mount Cook" },
+      { q: "Which world-famous fantasy trilogy was filmed across New Zealand?", options: ["The Lord of the Rings", "Harry Potter", "Star Wars", "The Chronicles of Narnia"], answer: "The Lord of the Rings" },
+      { q: "Which ocean surrounds New Zealand?", options: ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"], answer: "Pacific Ocean" },
+      { q: "What is the most popular national sport in New Zealand?", options: ["Rugby union", "Ice hockey", "Baseball", "Cricket"], answer: "Rugby union" },
+      { q: "What does 'volunteering' mean?", options: ["Offering time and help freely without payment", "Working overtime for extra pay", "Buying gifts for yourself", "Competing in a contest"], answer: "Offering time and help freely without payment" },
+      { q: "Which action is a clear example of a good deed?", options: ["Helping an elderly neighbor carry heavy bags", "Leaving litter in a park", "Ignoring someone who dropped books", "Wasting clean water"], answer: "Helping an elderly neighbor carry heavy bags" },
+      { q: "What is 'charity'?", options: ["Giving money, food, or help to people in need", "Saving all money only for luxury goods", "Borrowing money from friends", "Winning a prize"], answer: "Giving money, food, or help to people in need" },
+      { q: "How can schoolchildren do a good deed for nature?", options: ["Planting trees and cleaning up local parks", "Throwing plastic bottles in rivers", "Breaking young branches", "Leaving campfires burning"], answer: "Planting trees and cleaning up local parks" },
+      { q: "What does 'empathy' mean?", options: ["Understanding and sharing another person's feelings", "Feeling angry at everyone", "Thinking only about your own success", "Forgetting to say thank you"], answer: "Understanding and sharing another person's feelings" },
+      { q: "What does the phrase 'pay it forward' mean?", options: ["Respond to kindness by doing something kind for someone else", "Pay for your groceries in advance", "Ask someone to return a favor immediately", "Refuse help from others"], answer: "Respond to kindness by doing something kind for someone else" },
+      { q: "Why do communities organize food drives and clothes donations?", options: ["To support families and people experiencing hardship", "To make a profit", "To empty school classrooms", "To avoid recycling"], answer: "To support families and people experiencing hardship" },
+      { q: "Which quality best describes a person who regularly does good deeds?", options: ["Compassionate and generous", "Selfish and indifferent", "Impatient and rude", "Greedy"], answer: "Compassionate and generous" }
+    ];
+
+    /* ================= LEVEL & ELO SYSTEM (MAX 2250 ELO) ================= */
+    function getLevelData(elo) {
+      if (elo >= 2000) return { level: 10, color: "#ef4444" };
+      if (elo >= 1750) return { level: 9, color: "#f97316" };
+      if (elo >= 1500) return { level: 8, color: "#f59e0b" };
+      if (elo >= 1250) return { level: 7, color: "#eab308" };
+      if (elo >= 1000) return { level: 6, color: "#84cc16" };
+      if (elo >= 750)  return { level: 5, color: "#22c55e" };
+      if (elo >= 500)  return { level: 4, color: "#14b8a6" };
+      if (elo >= 300)  return { level: 3, color: "#06b6d4" };
+      if (elo >= 100)  return { level: 2, color: "#38bdf8" };
+      return { level: 1, color: "#94a3b8" };
+    }
+
+    /* ================= DEDUPLICATED LEADERBOARD ================= */
+    const STORAGE_KEY = "nz_good_deeds_lb_v3";
+
+    function deduplicateLeaderboard(records) {
+      const map = new Map();
+      for (const item of records) {
+        if (!item || typeof item.name !== "string") continue;
+        const cleanName = item.name.trim();
+        if (!cleanName) continue;
+        const key = cleanName.toLowerCase();
+        const eloVal = Number(item.elo) || 0;
+        const scoreVal = typeof item.score === "string" ? item.score : `${Number(item.correct) || 0} / 10`;
+
+        if (!map.has(key) || eloVal > map.get(key).elo) {
+          map.set(key, {
+            name: cleanName,
+            elo: eloVal,
+            score: scoreVal
+          });
+        }
+      }
+      return Array.from(map.values()).sort((a, b) => b.elo - a.elo);
+    }
+
+    function getLeaderboard() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        const clean = deduplicateLeaderboard(raw);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+        return clean;
+      } catch {
+        return [];
+      }
+    }
+
+    function saveScoreToLeaderboard(name, elo, correctCount, totalCount) {
+      const list = getLeaderboard();
+      list.push({
+        name: name.trim(),
+        elo: elo,
+        score: `${correctCount} / ${totalCount}`
+      });
+      const updated = deduplicateLeaderboard(list);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      return updated;
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function renderTable(tbodyId) {
+      const tbody = document.getElementById(tbodyId);
+      const rows = getLeaderboard();
+      tbody.innerHTML = "";
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No players yet. Enter your name and start!</td></tr>`;
+        return;
+      }
+
+      rows.slice(0, 15).forEach((entry, idx) => {
+        const lvl = getLevelData(entry.elo);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td><strong>${escapeHtml(entry.name)}</strong></td>
+          <td style="color:#38bdf8;font-weight:700;">${entry.elo}</td>
+          <td><span class="lvl-pill" style="color:${lvl.color};border:1px solid ${lvl.color};">LVL ${lvl.level}</span></td>
+          <td>${escapeHtml(entry.score)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAllLeaderboards() {
+      renderTable("start-lb-body");
+      renderTable("end-lb-body");
+    }
+
+    /* ================= QUIZ GAMEPLAY ================= */
+    const startView = document.getElementById("start-view");
+    const quizView = document.getElementById("quiz-view");
+    const resultView = document.getElementById("result-view");
+
+    const nameInput = document.getElementById("player-name");
+    const startBtn = document.getElementById("start-btn");
+    const playAgainBtn = document.getElementById("play-again-btn");
+
+    const qProgressEl = document.getElementById("q-progress");
+    const liveEloEl = document.getElementById("live-elo");
+    const liveTimerEl = document.getElementById("live-timer");
+    const timerFillEl = document.getElementById("timer-fill");
+    const questionTextEl = document.getElementById("question-text");
+    const optionsListEl = document.getElementById("options-list");
+
+    const QUESTION_DURATION = 15;
+    let quizQuestions = [];
+    let qIndex = 0;
+    let currentElo = 0;
+    let correctAnswers = 0;
+    let currentPlayer = "";
+    let timerId = null;
+    let remainingTime = QUESTION_DURATION;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function beginQuiz() {
+      const trimmed = nameInput.value.trim();
+      if (!trimmed) {
+        nameInput.style.borderColor = "#ef4444";
+        nameInput.focus();
+        return;
+      }
+      nameInput.style.borderColor = "rgba(255, 255, 255, 0.22)";
+      currentPlayer = trimmed;
+
+      quizQuestions = shuffleArray(QUESTIONS).slice(0, 10);
+      qIndex = 0;
+      currentElo = 0;
+      correctAnswers = 0;
+
+      startView.classList.add("hidden");
+      resultView.classList.add("hidden");
+      quizView.classList.remove("hidden");
+
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      clearInterval(timerId);
+      remainingTime = QUESTION_DURATION;
+
+      qProgressEl.textContent = `${qIndex + 1} / ${quizQuestions.length}`;
+      liveEloEl.textContent = currentElo;
+      liveTimerEl.textContent = `${QUESTION_DURATION} s`;
+      timerFillEl.style.width = "100%";
+
+      const currentQ = quizQuestions[qIndex];
+      questionTextEl.textContent = currentQ.q;
+      optionsListEl.innerHTML = "";
+
+      shuffleArray(currentQ.options).forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => selectAnswer(btn, opt === currentQ.answer, currentQ.answer);
+        optionsListEl.appendChild(btn);
+      });
+
+      const startStamp = Date.now();
+      timerId = setInterval(() => {
+        const elapsed = (Date.now() - startStamp) / 1000;
+        remainingTime = Math.max(0, QUESTION_DURATION - elapsed);
+        liveTimerEl.textContent = `${Math.ceil(remainingTime)} s`;
+        timerFillEl.style.width = `${(remainingTime / QUESTION_DURATION) * 100}%`;
+
+        if (remainingTime <= 0) {
+          clearInterval(timerId);
+          handleTimeOut(currentQ.answer);
+        }
+      }, 100);
+    }
+
+    function selectAnswer(clickedBtn, isRight, rightText) {
+      clearInterval(timerId);
+      const allBtns = optionsListEl.querySelectorAll(".option-btn");
+      allBtns.forEach(b => {
+        b.disabled = true;
+        if (b.textContent === rightText) b.classList.add("correct");
+      });
+
+      if (isRight) {
+        correctAnswers++;
+        const speedBonus = Math.round((remainingTime / QUESTION_DURATION) * 75);
+        currentElo += 150 + speedBonus;
+        liveEloEl.textContent = currentElo;
+      } else {
+        clickedBtn.classList.add("wrong");
+      }
+
+      setTimeout(advanceQuiz, 1100);
+    }
+
+    function handleTimeOut(rightText) {
+      const allBtns = optionsListEl.querySelectorAll(".option-btn");
+      allBtns.forEach(b => {
+        b.disabled = true;
+        if (b.textContent === rightText) b.classList.add("correct");
+      });
+      setTimeout(advanceQuiz, 1100);
+    }
+
+    function advanceQuiz() {
+      qIndex++;
+      if (qIndex < quizQuestions.length) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      quizView.classList.add("hidden");
+      resultView.classList.remove("hidden");
+
+      saveScoreToLeaderboard(currentPlayer, currentElo, correctAnswers, quizQuestions.length);
+      renderAllLeaderboards();
+
+      const lvlData = getLevelData(currentElo);
+      document.getElementById("result-player-name").textContent = `Player: ${currentPlayer}`;
+      document.getElementById("res-correct").textContent = `${correctAnswers} / ${quizQuestions.length}`;
+      document.getElementById("res-elo").textContent = currentElo;
+
+      const badge = document.getElementById("res-level-badge");
+      badge.textContent = lvlData.level;
+      badge.style.color = lvlData.color;
+      badge.style.borderColor = lvlData.color;
+      badge.style.boxShadow = `0 0 18px ${lvlData.color}66`;
+    }
+
+    startBtn.addEventListener("click", beginQuiz);
+    nameInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") beginQuiz();
+    });
+
+    playAgainBtn.addEventListener("click", () => {
+      resultView.classList.add("hidden");
+      startView.classList.remove("hidden");
+      renderAllLeaderboards();
+    });
+
+    // Initial Leaderboard Load
+    renderAllLeaderboards();
+  </script>
+</body>
+</html>
