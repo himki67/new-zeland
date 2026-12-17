@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Quiz: From New Zealand to Good Deeds</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --blue: #38bdf8;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #111827 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .name-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .name-box label {
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .name-box input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .name-box input:focus {
+      border-color: var(--blue);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      gap: 10px;
+    }
+
+    .hud-elo-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--blue);
+    }
+
+    .hud span.timer-badge {
+      color: var(--gold);
+    }
+
+    .hud span.timer-badge.urgent {
+      color: var(--danger);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--blue));
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .question-text {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-light);
+      color: var(--text);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--blue);
+      background: #2f4058;
+    }
+
+    .option-btn.correct {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--accent);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      min-height: 22px;
+      text-align: center;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stat-box .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .stat-box .value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--blue);
+    }
+
+    .stat-box .value.score-val {
+      color: var(--accent);
+    }
+
+    .level-display-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .faceit-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    .leaderboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .leaderboard-header h2 {
+      font-size: 1.25rem;
+    }
+
+    .sync-status {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .sync-status.online {
+      color: #6ee7b7;
+      border-color: var(--accent);
+    }
+
+    .refresh-btn {
+      background: var(--card-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .refresh-btn:hover {
+      background: #334155;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+
+    td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      font-size: 0.95rem;
+      vertical-align: middle;
+    }
+
+    tr.highlight-row {
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .rank-1 { color: #fbbf24; font-weight: 800; }
+    .rank-2 { color: #cbd5e1; font-weight: 800; }
+    .rank-3 { color: #d97706; font-weight: 800; }
+
+    .hidden {
+      display: none;
+    }
+
+    .rules-list {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .rules-list li {
+      margin-left: 16px;
+    }
+
+    .ranks-legend {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      background: #131922;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+    }
+
+    @media (max-width: 520px) {
+      .ranks-legend {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .legend-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .legend-elo {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      letter-spacing: 0.2px;
+    }
+
+    .legend-sub {
+      font-size: 0.6rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: -3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <header>
+        <h1>🌍 From New Zealand to Good Deeds 🥝</h1>
+        <p>Interactive School Quiz • Lessons 8 &amp; 9</p>
+      </header>
+
+      <div id="start-screen">
+        <ul class="rules-list">
+          <li><strong>10 Questions</strong> about New Zealand &amp; Good Deeds</li>
+          <li><strong>15 Seconds</strong> per question — faster answers earn bigger speed bonuses</li>
+          <li><strong>FACEIT-style ELO</strong> starting at <strong>100 ELO</strong> up to <strong>3500 ELO</strong> (Levels 1–10)</li>
+        </ul>
+
+        <div class="ranks-legend" id="ranks-legend"></div>
+
+        <div class="name-box">
+          <label for="player-name">Your Name (for the Leaderboard):</label>
+          <input type="text" id="player-name" maxlength="24" placeholder="Enter your name or nickname..." />
+        </div>
+
+        <button class="btn" id="start-btn">Start Quiz 🚀</button>
+      </div>
+
+      <div id="quiz-screen" class="hidden">
+        <div class="hud">
+          <span id="q-counter">Question 1 / 10</span>
+          <span class="hud-elo-group">
+            <span id="hud-level-icon"></span>
+            <span>ELO: <span id="live-elo">100</span></span>
+          </span>
+          <span class="timer-badge" id="timer-box">⏱ <span id="time-left">15</span>s</span>
+        </div>
+
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <div class="question-text" id="question-text"></div>
+        <div class="options" id="options-container"></div>
+        <div class="feedback" id="feedback-text"></div>
+      </div>
+
+      <div id="result-screen" class="hidden">
+        <h2 style="text-align: center; margin-bottom: 6px;">Quiz Completed! 🎉</h2>
+        <p style="text-align: center; color: var(--muted);" id="result-player-label"></p>
+
+        <div class="result-grid">
+          <div class="stat-box">
+            <div class="label">Correct</div>
+            <div class="value score-val" id="final-correct">0 / 10</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Final ELO</div>
+            <div class="value" id="final-elo">100</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Rank Level</div>
+            <div class="level-display-wrap" id="final-level-wrap"></div>
+          </div>
+        </div>
+
+        <p id="save-status-msg" style="text-align: center; font-size: 0.9rem; color: var(--muted); margin-bottom: 14px;"></p>
+
+        <button class="btn" id="restart-btn">Play Again 🔄</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="leaderboard-header">
+        <h2>🏆 Top Players Leaderboard</h2>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="sync-status" id="sync-badge">Checking mode...</span>
+          <button class="refresh-btn" id="refresh-btn" title="Refresh Leaderboard">↻ Refresh</button>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 48px;">#</th>
+            <th>Player</th>
+            <th>ELO</th>
+            <th>Level</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-body">
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--muted); padding: 16px;">Loading leaderboard...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://jkhgk-74b00-default-rtdb.firebaseio.com";
+
+    const LEVEL_META = [
+      { level: 1,  range: "100-500",   color: "#f8fafc", arcDeg: 28 },
+      { level: 2,  range: "501-750",   color: "#22c55e", arcDeg: 55 },
+      { level: 3,  range: "751-900",   color: "#22c55e", arcDeg: 85 },
+      { level: 4,  range: "901-1050",  color: "#facc15", arcDeg: 118 },
+      { level: 5,  range: "1051-1200", color: "#facc15", arcDeg: 150 },
+      { level: 6,  range: "1201-1350", color: "#facc15", arcDeg: 182 },
+      { level: 7,  range: "1351-1530", color: "#facc15", arcDeg: 215 },
+      { level: 8,  range: "1531-1750", color: "#f97316", arcDeg: 245 },
+      { level: 9,  range: "1751-2000", color: "#f97316", arcDeg: 272 },
+      { level: 10, range: "2001+",     color: "#ef4444", arcDeg: 300 }
+    ];
+
+    function calculateLevel(elo) {
+      if (elo <= 500) return 1;
+      if (elo <= 750) return 2;
+      if (elo <= 900) return 3;
+      if (elo <= 1050) return 4;
+      if (elo <= 1200) return 5;
+      if (elo <= 1350) return 6;
+      if (elo <= 1530) return 7;
+      if (elo <= 1750) return 8;
+      if (elo <= 2000) return 9;
+      return 10;
+    }
+
+    function createLevelBadgeSVG(level, size = 32) {
+      const lvl = Math.max(1, Math.min(10, Number(level) || 1));
+      const meta = LEVEL_META[lvl - 1];
+      const cx = 32;
+      const cy = 32;
+      const r = 21;
+      const startDeg = 120;
+      const totalSpan = 300;
+
+      function polarToCartesian(angleDeg) {
+        const rad = (angleDeg * Math.PI) / 180;
+        return {
+          x: (cx + r * Math.cos(rad)).toFixed(2),
+          y: (cy + r * Math.sin(rad)).toFixed(2)
+        };
+      }
+
+      function describeArc(startAngle, sweepAngle) {
+        const endAngle = startAngle + sweepAngle;
+        const start = polarToCartesian(startAngle);
+        const end = polarToCartesian(endAngle);
+        const largeArc = sweepAngle > 180 ? 1 : 0;
+        return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y}`;
+      }
+
+      const bgArc = describeArc(startDeg, totalSpan);
+      const fgArc = describeArc(startDeg, meta.arcDeg);
+
+      return `
+        <span class="faceit-badge" title="Level ${lvl} (${meta.range} ELO)">
+          <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="#181b20" stroke="#2a2f38" stroke-width="2"/>
+            <path d="${bgArc}" stroke="#2d323b" stroke-width="6.5" stroke-linecap="butt"/>
+            <path d="${fgArc}" stroke="${meta.color}" stroke-width="6.5" stroke-linecap="butt"/>
+            <circle cx="32" cy="32" r="14.5" fill="#181b20"/>
+            <text x="32" y="38.5" text-anchor="middle" fill="${meta.color}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="19">${lvl}</text>
+          </svg>
+        </span>
+      `;
+    }
+
+    function renderRanksLegend() {
+      const container = document.getElementById("ranks-legend");
+      if (!container) return;
+      container.innerHTML = LEVEL_META.map(
+        (m) => `
+          <div class="legend-item">
+            ${createLevelBadgeSVG(m.level, 38)}
+            <span class="legend-elo">${m.range}</span>
+            <span class="legend-sub">ELO</span>
+          </div>
+        `
+      ).join("");
+    }
+
+    const QUESTIONS = [
+      {
+        q: "What is the capital city of New Zealand?",
+        options: ["Auckland", "Wellington", "Christchurch", "Queenstown"],
+        answer: 1
+      },
+      {
+        q: "Who are the indigenous Polynesian people of New Zealand?",
+        options: ["Aborigines", "Inuit", "Māori", "Sami"],
+        answer: 2
+      },
+      {
+        q: "Which flightless bird is a national symbol of New Zealand?",
+        options: ["Emu", "Kiwi", "Penguin", "Albatross"],
+        answer: 1
+      },
+      {
+        q: "How many main islands make up New Zealand?",
+        options: ["Two (North and South Islands)", "Three", "Four", "Five"],
+        answer: 0
+      },
+      {
+        q: "What are the two most famous official spoken languages in New Zealand?",
+        options: ["English and French", "English and Māori", "English and Spanish", "Māori and Dutch"],
+        answer: 1
+      },
+      {
+        q: "What does 'doing a good deed' mean?",
+        options: [
+          "Doing something kind and helpful for others without expecting a reward",
+          "Winning an expensive prize in a competition",
+          "Buying new clothes for yourself",
+          "Traveling to another country on holiday"
+        ],
+        answer: 0
+      },
+      {
+        q: "Which of the following is an example of volunteering?",
+        options: [
+          "Playing video games all evening",
+          "Helping clean up a local park or animal shelter for free",
+          "Asking someone else to do your homework",
+          "Watching a documentary about nature"
+        ],
+        answer: 1
+      },
+      {
+        q: "If an elderly neighbor is carrying heavy shopping bags, what is a good deed?",
+        options: [
+          "Walk past quickly",
+          "Offer to carry the bags to their door",
+          "Take a photo of them",
+          "Tell them the bags look heavy"
+        ],
+        answer: 1
+      },
+      {
+        q: "Why is New Zealand often called 'The Land of the Long White Cloud' (Aotearoa)?",
+        options: [
+          "Because it snows every single day",
+          "Because Māori navigators spotted long white clouds over the islands",
+          "Because of its desert sandstorms",
+          "Because there are no trees on the islands"
+        ],
+        answer: 1
+      },
+      {
+        q: "Which action helps protect the environment as a good deed?",
+        options: [
+          "Leaving plastic bottles on the beach",
+          "Planting trees and recycling waste",
+          "Wasting clean water",
+          "Cutting down healthy park trees"
+        ],
+        answer: 1
+      }
+    ];
+
+    const MAX_ELO = 3500;
+    const START_ELO = 100;
+    const QUESTION_TIME = 15;
+    const LOCAL_STORAGE_KEY = "nz_good_deeds_leaderboard_v1";
+
+    let currentIdx = 0;
+    let currentElo = START_ELO;
+    let correctCount = 0;
+    let timeLeft = QUESTION_TIME;
+    let timerId = null;
+    let playerName = "Player";
+    let lastSavedId = null;
+
+    const startScreen = document.getElementById("start-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const playerNameInput = document.getElementById("player-name");
+    const startBtn = document.getElementById("start-btn");
+    const restartBtn = document.getElementById("restart-btn");
+    const refreshBtn = document.getElementById("refresh-btn");
+
+    const qCounter = document.getElementById("q-counter");
+    const liveEloEl = document.getElementById("live-elo");
+    const hudLevelIcon = document.getElementById("hud-level-icon");
+    const timerBox = document.getElementById("timer-box");
+    const timeLeftEl = document.getElementById("time-left");
+    const progressFill = document.getElementById("progress-fill");
+    const questionText = document.getElementById("question-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackText = document.getElementById("feedback-text");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateHudElo() {
+      liveEloEl.textContent = currentElo;
+      hudLevelIcon.innerHTML = createLevelBadgeSVG(calculateLevel(currentElo), 26);
+    }
+
+    function startQuiz() {
+      const rawName = playerNameInput.value.trim();
+      playerName = rawName || "Anonymous";
+      localStorage.setItem("nz_quiz_last_name", playerName);
+
+      currentIdx = 0;
+      currentElo = START_ELO;
+      correctCount = 0;
+      lastSavedId = null;
+
+      startScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      clearInterval(timerId);
+      timeLeft = QUESTION_TIME;
+      updateTimerDisplay();
+
+      const item = QUESTIONS[currentIdx];
+      qCounter.textContent = `Question ${currentIdx + 1} / ${QUESTIONS.length}`;
+      updateHudElo();
+      progressFill.style.width = `${(currentIdx / QUESTIONS.length) * 100}%`;
+      questionText.textContent = item.q;
+      feedbackText.textContent = "";
+      optionsContainer.innerHTML = "";
+
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => handleAnswer(idx);
+        optionsContainer.appendChild(btn);
+      });
+
+      timerId = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) {
+          clearInterval(timerId);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      timeLeftEl.textContent = timeLeft;
+      if (timeLeft <= 5) {
+        timerBox.classList.add("urgent");
+      } else {
+        timerBox.classList.remove("urgent");
+      }
+    }
+
+    function handleAnswer(selectedIndex) {
+      clearInterval(timerId);
+      const item = QUESTIONS[currentIdx];
+      const buttons = optionsContainer.querySelectorAll(".option-btn");
+      buttons.forEach((b) => (b.disabled = true));
+
+      if (selectedIndex === item.answer) {
+        buttons[selectedIndex].classList.add("correct");
+        correctCount++;
+        const baseGain = 190;
+        const speedBonus = timeLeft * 10;
+        const totalGain = baseGain + speedBonus;
+        currentElo = Math.min(MAX_ELO, currentElo + totalGain);
+        updateHudElo();
+        feedbackText.style.color = "#6ee7b7";
+        feedbackText.textContent = `✅ Correct! +${totalGain} ELO (including +${speedBonus} speed bonus)`;
+      } else {
+        buttons[selectedIndex].classList.add("wrong");
+        buttons[item.answer].classList.add("correct");
+        feedbackText.style.color = "#fca5a5";
+        feedbackText.textContent = "❌ Incorrect!";
+      }
+
+      setTimeout(nextStep, 1200);
+    }
+
+    function handleTimeout() {
+      const item = QUESTIONS[currentIdx];
+      const buttons = optionsContainer.querySelectorAll(".option-btn");
+      buttons.forEach((b) => (b.disabled = true));
+      buttons[item.answer].classList.add("correct");
+      feedbackText.style.color = "#fbbf24";
+      feedbackText.textContent = "⏰ Time's up!";
+
+      setTimeout(nextStep, 1200);
+    }
+
+    function nextStep() {
+      currentIdx++;
+      if (currentIdx < QUESTIONS.length) {
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    async function finishQuiz() {
+      progressFill.style.width = "100%";
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+
+      const level = calculateLevel(currentElo);
+      document.getElementById("result-player-label").textContent = `Player: ${playerName}`;
+      document.getElementById("final-correct").textContent = `${correctCount} / ${QUESTIONS.length}`;
+      document.getElementById("final-elo").textContent = currentElo;
+      document.getElementById("final-level-wrap").innerHTML = `
+        ${createLevelBadgeSVG(level, 42)}
+        <span style="font-size: 1.25rem; font-weight: 800; color: ${LEVEL_META[level - 1].color};">Lvl ${level}</span>
+      `;
+
+      const saveMsg = document.getElementById("save-status-msg");
+      saveMsg.textContent = "Saving score to leaderboard...";
+
+      const entry = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: playerName,
+        elo: currentElo,
+        level: level,
+        score: `${correctCount}/${QUESTIONS.length}`,
+        timestamp: Date.now()
+      };
+      lastSavedId = entry.id;
+
+      await saveScore(entry);
+      saveMsg.textContent = "Score saved to the online leaderboard!";
+      await loadLeaderboard();
+    }
+
+    async function saveScore(entry) {
+      const localData = getLocalScores();
+      localData.push(entry);
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(localData));
+
+      if (!FIREBASE_DB_URL) return;
+
+      try {
+        await fetch(`${FIREBASE_DB_URL}/scores.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(entry)
+        });
+      } catch (err) {
+        console.error("Failed to save score online:", err);
+      }
+    }
+
+    function getLocalScores() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function loadLeaderboard() {
+      const tbody = document.getElementById("leaderboard-body");
+      const syncBadge = document.getElementById("sync-badge");
+      let entries = [];
+
+      if (FIREBASE_DB_URL) {
+        syncBadge.textContent = "🟢 Online Cloud";
+        syncBadge.classList.add("online");
+        try {
+          const response = await fetch(`${FIREBASE_DB_URL}/scores.json`);
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const data = await response.json();
+          if (data && typeof data === "object") {
+            entries = Object.values(data);
+          }
+        } catch (err) {
+          syncBadge.textContent = "⚠️ Cloud Error (Check Rules)";
+          syncBadge.classList.remove("online");
+          entries = getLocalScores();
+        }
+      } else {
+        syncBadge.textContent = "🟡 Local Mode";
+        syncBadge.classList.remove("online");
+        entries = getLocalScores();
+      }
+
+      if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--muted); padding: 16px;">No scores yet. Be the first to play!</td></tr>';
+        return;
+      }
+
+      entries.sort((a, b) => {
+        if (b.elo !== a.elo) return b.elo - a.elo;
+        return (a.timestamp || 0) - (b.timestamp || 0);
+      });
+
+      const top10 = entries.slice(0, 10);
+
+      tbody.innerHTML = top10
+        .map((row, i) => {
+          const rankClass = i === 0 ? "rank-1" : i === 1 ? "rank-2" : i === 2 ? "rank-3" : "";
+          const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1;
+          const isCurrent = lastSavedId && row.id === lastSavedId ? "highlight-row" : "";
+          const lvl = calculateLevel(Number(row.elo) || 100);
+          return `
+            <tr class="${isCurrent}">
+              <td class="${rankClass}">${medal}</td>
+              <td>${escapeHtml(row.name || "Player")}</td>
+              <td style="font-weight: 700; color: var(--blue);">${Number(row.elo) || 0}</td>
+              <td>${createLevelBadgeSVG(lvl, 30)}</td>
+              <td style="color: var(--muted);">${escapeHtml(row.score || "-")}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    startBtn.addEventListener("click", startQuiz);
+    restartBtn.addEventListener("click", () => {
+      resultScreen.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+    });
+    refreshBtn.addEventListener("click", loadLeaderboard);
+
+    const savedName = localStorage.getItem("nz_quiz_last_name");
+    if (savedName) {
+      playerNameInput.value = savedName;
+    }
+
+    renderRanksLegend();
+    loadLeaderboard();
+  </script>
+</body>
+</html>
