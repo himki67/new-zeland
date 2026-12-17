@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Quiz: From New Zealand to Good Deeds</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: rgba(30, 41, 59, 0.88);
+      --card-light: rgba(39, 53, 73, 0.92);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --blue: #38bdf8;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+      --border: rgba(148, 163, 184, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.65) 100%),
+        radial-gradient(circle at 20% 25%, #0284c7 0%, #0f172a 55%, #064e3b 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Падающий снег */
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Главное окно викторины */
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+
+    /* Мигающая гирлянда сверху */
+    .garland {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 9px 14px 13px;
+      background: rgba(15, 23, 42, 0.75);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bulb {
+      width: 12px;
+      height: 16px;
+      border-radius: 50% 50% 45% 45%;
+      position: relative;
+      animation: garlandBlink 1.5s infinite alternate;
+    }
+
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 6px;
+      height: 4px;
+      background: #475569;
+      border-radius: 2px;
+    }
+
+    .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 12px #ef4444; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #f59e0b; box-shadow: 0 0 12px #f59e0b; animation-delay: 0.35s; }
+    .bulb:nth-child(4n+3) { background: #10b981; box-shadow: 0 0 12px #10b981; animation-delay: 0.7s; }
+    .bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; animation-delay: 1.05s; }
+
+    @keyframes garlandBlink {
+      0% { opacity: 0.35; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    .inner {
+      padding: 28px 30px 32px;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin-bottom: 24px;
+    }
+
+    .form-card {
+      background: var(--card-light);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 440px;
+      margin: 0 auto 24px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      margin-bottom: 14px;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--blue);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.12s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Панель вопросов */
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card-light);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .hud-elo { color: var(--blue); }
+    .hud-timer { color: var(--gold); }
+
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--gold), var(--danger));
+      transition: width 0.15s linear;
+    }
+
+    .question-title {
+      font-size: 1.24rem;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-light);
+      color: var(--text);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--blue);
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    .option-btn.correct {
+      background: rgba(16, 185, 129, 0.85);
+      border-color: #34d399;
+      font-weight: 700;
+    }
+
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.85);
+      border-color: #f87171;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    /* Экран результатов */
+    .result-heading {
+      font-size: 1.7rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 540px) {
+      .stats-row { grid-template-columns: 1fr; }
+    }
+
+    .stat-box {
+      background: var(--card-light);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    /* FACEIT-стиль значка уровня */
+    .faceit-level {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 3px solid var(--blue);
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+
+    /* Таблица лидеров */
+    .lb-card {
+      margin-top: 24px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .lb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .lb-header h2 {
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
+    .lb-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .btn-refresh {
+      background: var(--card-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-refresh:hover {
+      border-color: var(--blue);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .lvl-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    /* Снеговик на пляжном шезлонге */
+    .snowman-beach {
+      position: fixed;
+      bottom: 12px;
+      right: 16px;
+      z-index: 6;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Снеговик с Пина Коладой на шезлонге -->
+  <div class="snowman-beach" aria-hidden="true">
+    <svg width="128" height="98" viewBox="0 0 130 100">
+      <path d="M15 82 L85 82 L112 52 L118 57 L88 89 L15 89 Z" fill="#f97316"/>
+      <line x1="25" y1="89" x2="25" y2="98" stroke="#cbd5e1" stroke-width="3"/>
+      <line x1="80" y1="89" x2="80" y2="98" stroke="#cbd5e1" stroke-width="3"/>
+      <circle cx="48" cy="70" r="14" fill="#ffffff"/>
+      <circle cx="70" cy="64" r="11" fill="#ffffff"/>
+      <circle cx="88" cy="52" r="9" fill="#ffffff"/>
+      <rect x="84" y="48" width="11" height="4" rx="1" fill="#0f172a"/>
+      <polygon points="95,52 104,54 95,55" fill="#fb923c"/>
+      <polygon points="56,50 66,50 64,63 58,63" fill="#fef08a"/>
+      <line x1="62" y1="50" x2="67" y2="42" stroke="#ef4444" stroke-width="2"/>
+      <circle cx="57" cy="49" r="3.5" fill="#facc15"/>
+    </svg>
+  </div>
+
+  <div class="container">
+    <div class="garland" id="garland"></div>
+
+    <div class="inner">
+      <!-- ЭКРАН СТАРТА -->
+      <div id="start-screen">
+        <h1>🌍 From New Zealand to Good Deeds 🥝</h1>
+        <p class="subtitle">Interactive School Quiz • Lessons 8 &amp; 9</p>
+
+        <div class="form-card">
+          <label for="player-name">Your Name (for the Leaderboard):</label>
+          <input type="text" id="player-name" placeholder="Enter your name..." maxlength="24" autocomplete="off" />
+          <button class="btn btn-primary" id="start-btn">Start Quiz 🚀</button>
+        </div>
+
+        <div class="lb-card">
+          <div class="lb-header">
+            <h2>🏆 Top Players Leaderboard</h2>
+          </div>
+          <div class="lb-sub">
+            <span id="mode-status-start">Local Mode • Unique Names Only</span>
+            <button class="btn-refresh" onclick="refreshAllLeaderboards()">↻ Refresh</button>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>ELO</th>
+                  <th>Level</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="lb-body-start">
+                <tr><td colspan="5" style="text-align:center;color:#cbd5e1;">Loading leaderboard...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ЭКРАН ВИКТОРИНЫ -->
+      <div id="quiz-screen" class="hidden">
+        <div class="hud-bar">
+          <div>Question <span id="q-num">1 / 10</span></div>
+          <div class="hud-elo">ELO: <span id="q-elo">0</span></div>
+          <div class="hud-timer">⏱ <span id="q-timer">15 s</span></div>
+        </div>
+
+        <div class="timer-track">
+          <div class="timer-fill" id="timer-fill"></div>
+        </div>
+
+        <div class="question-title" id="question-text"></div>
+        <div class="options-grid" id="options-container"></div>
+      </div>
+
+      <!-- ЭКРАН РЕЗУЛЬТАТОВ -->
+      <div id="result-screen" class="hidden">
+        <h2 class="result-heading">Quiz Completed! 🎉</h2>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Correct</div>
+            <div class="stat-val" id="res-correct">0 / 10</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Final ELO</div>
+            <div class="stat-val" style="color:var(--blue);" id="res-elo">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Rank Level</div>
+            <div class="faceit-level" id="res-level">1</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="restart-btn">Play Again 🔄</button>
+
+        <div class="lb-card">
+          <div class="lb-header">
+            <h2>🏆 Top Players Leaderboard</h2>
+          </div>
+          <div class="lb-sub">
+            <span id="mode-status-end">Local Mode • Unique Names Only</span>
+            <button class="btn-refresh" onclick="refreshAllLeaderboards()">↻ Refresh</button>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>ELO</th>
+                  <th>Level</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="lb-body-end">
+                <tr><td colspan="5" style="text-align:center;color:#cbd5e1;">Loading leaderboard...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ================= ГИРЛЯНДА ================= */
+    const garlandEl = document.getElementById("garland");
+    for (let i = 0; i < 18; i++) {
+      const bulb = document.createElement("div");
+      bulb.className = "bulb";
+      garlandEl.appendChild(bulb);
+    }
+
+    /* ================= ПАДАЮЩИЙ СНЕГ ================= */
+    const canvas = document.getElementById("snow-canvas");
+    const ctx = canvas.getContext("2d");
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    window.addEventListener("resize", () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const snowflakes = Array.from({ length: 110 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 3.2 + 1.1,
+      speedY: Math.random() * 1.45 + 0.55,
+      speedX: Math.random() * 0.8 - 0.4,
+      opacity: Math.random() * 0.65 + 0.3
+    }));
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, width, height);
+      for (const f of snowflakes) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+        ctx.fill();
+
+        f.y += f.speedY;
+        f.x += f.speedX;
+
+        if (f.y > height) {
+          f.y = -6;
+          f.x = Math.random() * width;
+        }
+        if (f.x > width) f.x = 0;
+        if (f.x < 0) f.x = width;
+      }
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+
+    /* ================= БАЗА ВОПРОСОВ (44 ВОПРОСА: LESSONS 8 & 9) ================= */
+    const QUESTION_POOL = [
+      { q: "What is the capital city of New Zealand?", options: ["Wellington", "Auckland", "Christchurch", "Queenstown"], answer: "Wellington" },
+      { q: "Who are the indigenous Polynesian people of New Zealand?", options: ["Māori", "Inuit", "Aborigines", "Sami"], answer: "Māori" },
+      { q: "Which flightless bird is the national symbol of New Zealand?", options: ["Kiwi", "Emu", "Puffin", "Albatross"], answer: "Kiwi" },
+      { q: "What is the traditional Māori war dance called?", options: ["Haka", "Salsa", "Flamenco", "Tango"], answer: "Haka" },
+      { q: "What nickname do New Zealanders often call themselves?", options: ["Kiwis", "Aussies", "Canucks", "Brits"], answer: "Kiwis" },
+      { q: "How many main islands make up New Zealand?", options: ["Two (North Island & South Island)", "Three", "Four", "One"], answer: "Two (North Island & South Island)" },
+      { q: "What does 'Aotearoa', the Māori name for New Zealand, mean?", options: ["Land of the Long White Cloud", "Land of Fire and Ice", "Southern Paradise", "Emerald Island"], answer: "Land of the Long White Cloud" },
+      { q: "Which is the largest city in New Zealand by population?", options: ["Auckland", "Wellington", "Hamilton", "Dunedin"], answer: "Auckland" },
+      { q: "What is the highest mountain in New Zealand?", options: ["Aoraki / Mount Cook", "Mount Taranaki", "Mount Ruapehu", "Mount Eden"], answer: "Aoraki / Mount Cook" },
+      { q: "Which famous fantasy film trilogy was filmed in New Zealand?", options: ["The Lord of the Rings", "Harry Potter", "Star Wars", "Pirates of the Caribbean"], answer: "The Lord of the Rings" },
+      { q: "Which ocean surrounds New Zealand?", options: ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"], answer: "Pacific Ocean" },
+      { q: "What is the most popular national sport in New Zealand?", options: ["Rugby union", "Ice hockey", "Baseball", "Table tennis"], answer: "Rugby union" },
+      { q: "What are the official languages of New Zealand?", options: ["English, Māori, and NZ Sign Language", "Only English", "English and French", "English and Spanish"], answer: "English, Māori, and NZ Sign Language" },
+      { q: "Which strait separates the North and South Islands of New Zealand?", options: ["Cook Strait", "Bering Strait", "Strait of Dover", "Bass Strait"], answer: "Cook Strait" },
+      { q: "Which city in New Zealand is known as the 'Adventure Capital of the World'?", options: ["Queenstown", "Wellington", "Nelson", "Rotorua"], answer: "Queenstown" },
+      { q: "What is Rotorua famous for?", options: ["Geothermal geysers and Māori culture", "Tropical deserts", "Giant pyramids", "Subway tunnels"], answer: "Geothermal geysers and Māori culture" },
+      { q: "Which British explorer mapped the coastline of New Zealand in 1769?", options: ["James Cook", "Christopher Columbus", "Francis Drake", "Henry Hudson"], answer: "James Cook" },
+      { q: "What is the currency used in New Zealand?", options: ["New Zealand Dollar (NZD)", "New Zealand Pound", "Euro", "Australian Dollar"], answer: "New Zealand Dollar (NZD)" },
+      { q: "What are the Southern Alps?", options: ["A major mountain range on the South Island", "A chain of coral reefs", "Subway stations in Auckland", "Forests in Australia"], answer: "A major mountain range on the South Island" },
+      { q: "Which sea lies between Australia and New Zealand?", options: ["Tasman Sea", "Red Sea", "Baltic Sea", "Black Sea"], answer: "Tasman Sea" },
+      { q: "What is the traditional Māori greeting where two people press noses?", options: ["Hongi", "Haka", "Hangi", "Poi"], answer: "Hongi" },
+      { q: "What is a 'hāngī' in Māori tradition?", options: ["Food cooked in an underground earth oven", "A wooden canoe", "A type of mountain bird", "A traditional flute"], answer: "Food cooked in an underground earth oven" },
+      { q: "What does 'volunteering' mean?", options: ["Offering time and help freely without expecting payment", "Working overtime for double pay", "Buying gifts for yourself", "Competing in sports"], answer: "Offering time and help freely without expecting payment" },
+      { q: "Which action is an example of a good deed in the community?", options: ["Helping an elderly neighbor carry groceries", "Leaving litter in the park", "Ignoring someone in need", "Breaking public benches"], answer: "Helping an elderly neighbor carry groceries" },
+      { q: "What does 'charity' mean?", options: ["Giving help, money, or food to people in need", "Saving all money for luxury items", "Charging interest on loans", "Winning a lottery"], answer: "Giving help, money, or food to people in need" },
+      { q: "How can students help protect the environment?", options: ["Planting trees and recycling waste", "Burning plastic", "Wasting clean water", "Throwing trash into rivers"], answer: "Planting trees and recycling waste" },
+      { q: "What is 'empathy'?", options: ["Understanding and sharing the feelings of another person", "Feeling angry at everyone", "Forgetting to say thank you", "Only thinking about yourself"], answer: "Understanding and sharing the feelings of another person" },
+      { q: "What does the phrase 'pay it forward' mean?", options: ["Responding to kindness by being kind to someone else", "Paying bills early", "Refusing help from friends", "Asking for money back"], answer: "Responding to kindness by being kind to someone else" },
+      { q: "What is a blood drive?", options: ["An event where people donate blood to save lives", "A car race", "A blood test at school", "A cooking contest"], answer: "An event where people donate blood to save lives" },
+      { q: "Why do people donate clothes and books to shelters?", options: ["To support families and individuals facing hardship", "To make money quickly", "Because libraries are closed", "To avoid cleaning their room"], answer: "To support families and individuals facing hardship" },
+      { q: "What is an animal shelter?", options: ["A place that cares for homeless or rescued animals", "A zoo for wild lions", "A pet toy factory", "A circus"], answer: "A place that cares for homeless or rescued animals" },
+      { q: "Which quality best describes a person who regularly does good deeds?", options: ["Compassionate and generous", "Selfish and indifferent", "Impatient and rude", "Greedy"], answer: "Compassionate and generous" },
+      { q: "What does 'fundraising' mean?", options: ["Collecting money for a good cause or charity", "Spending money on video games", "Hiding money at home", "Borrowing money from banks"], answer: "Collecting money for a good cause or charity" },
+      { q: "How can you support a new classmate at school?", options: ["Show them around and invite them to sit together", "Laugh at their accent", "Ignore them during breaks", "Hide their backpack"], answer: "Show them around and invite them to sit together" },
+      { q: "What does 'community service' refer to?", options: ["Unpaid work done to benefit the local community", "Shopping at a local mall", "Watching TV with neighbors", "Playing online games"], answer: "Unpaid work done to benefit the local community" },
+      { q: "Which verb collocates best with 'a good deed'?", options: ["Do a good deed", "Make a good deed", "Say a good deed", "Drive a good deed"], answer: "Do a good deed" },
+      { q: "What is 'litter picking'?", options: ["Collecting trash from streets, parks, or beaches", "Picking flowers in a garden", "Buying groceries", "Sorting old photos"], answer: "Collecting trash from streets, parks, or beaches" },
+      { q: "Why is teamwork important in charity projects?", options: ["People achieve bigger results when working together", "One person does all the work alone", "It makes projects slower", "It avoids helping others"], answer: "People achieve bigger results when working together" },
+      { q: "What does 'generous' mean?", options: ["Willing to give and share freely with others", "Afraid to spend anything", "Always complaining", "Never listening to friends"], answer: "Willing to give and share freely with others" },
+      { q: "How can people help during a natural disaster?", options: ["Donate essentials, food, and volunteer time", "Spread false rumors online", "Block rescue roads", "Ignore emergency alerts"], answer: "Donate essentials, food, and volunteer time" },
+      { q: "What is a 'food bank'?", options: ["A non-profit organization distributing food to those in need", "A bank that lends money to restaurants", "A luxury supermarket", "A cooking school"], answer: "A non-profit organization distributing food to those in need" },
+      { q: "Which phrase means 'to help someone in a difficult situation'?", options: ["Lend a helping hand", "Turn a cold shoulder", "Lose your temper", "Break the ice"], answer: "Lend a helping hand" },
+      { q: "What does 'gratitude' mean?", options: ["The feeling of being thankful and appreciative", "Feeling jealous of others", "Being in a hurry", "Forgetting promises"], answer: "The feeling of being thankful and appreciative" },
+      { q: "How do small daily acts of kindness affect society?", options: ["They inspire others and create a friendlier community", "They have no effect at all", "They make people more selfish", "They replace all laws"], answer: "They inspire others and create a friendlier community" }
+    ];
+
+    /* ================= FACEIT УРОВНИ (0 - 2250 ELO) ================= */
+    function getFaceitLevel(elo) {
+      if (elo >= 2000) return { lvl: 10, color: "#ef4444" };
+      if (elo >= 1750) return { lvl: 9,  color: "#f97316" };
+      if (elo >= 1500) return { lvl: 8,  color: "#f59e0b" };
+      if (elo >= 1250) return { lvl: 7,  color: "#eab308" };
+      if (elo >= 1000) return { lvl: 6,  color: "#84cc16" };
+      if (elo >= 750)  return { lvl: 5,  color: "#22c55e" };
+      if (elo >= 500)  return { lvl: 4,  color: "#14b8a6" };
+      if (elo >= 300)  return { lvl: 3,  color: "#06b6d4" };
+      if (elo >= 100)  return { lvl: 2,  color: "#38bdf8" };
+      return { lvl: 1, color: "#94a3b8" };
+    }
+
+    /* ================= ЗАЩИТА ОТ ДУБЛИКАТОВ ИМЁН В ТАБЛИЦЕ ЛИДЕРОВ ================= */
+    const LB_STORAGE_KEY = "nz_good_deeds_unique_lb_v1";
+
+    function sanitizeAndDeduplicate(entries) {
+      const bestByPlayer = new Map();
+      for (const item of entries) {
+        if (!item || typeof item.name !== "string") continue;
+        const cleanName = item.name.trim().replace(/\s+/g, " ");
+        if (!cleanName) continue;
+
+        const normalizedKey = cleanName.toLowerCase();
+        const eloNum = Number(item.elo) || 0;
+        const scoreStr = typeof item.score === "string" ? item.score : `${Number(item.correct) || 0} / 10`;
+
+        const existing = bestByPlayer.get(normalizedKey);
+        if (!existing || eloNum > existing.elo) {
+          bestByPlayer.set(normalizedKey, {
+            name: cleanName,
+            elo: eloNum,
+            score: scoreStr
+          });
+        }
+      }
+      return Array.from(bestByPlayer.values()).sort((a, b) => b.elo - a.elo);
+    }
+
+    function loadLeaderboard() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LB_STORAGE_KEY) || "[]");
+        const clean = sanitizeAndDeduplicate(raw);
+        localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(clean));
+        return clean;
+      } catch {
+        return [];
+      }
+    }
+
+    function savePlayerResult(name, elo, correct, total) {
+      const list = loadLeaderboard();
+      list.push({
+        name: name.trim(),
+        elo: elo,
+        score: `${correct} / ${total}`
+      });
+      const deduplicated = sanitizeAndDeduplicate(list);
+      localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(deduplicated));
+      return deduplicated;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function renderLeaderboardTable(tbodyId) {
+      const tbody = document.getElementById(tbodyId);
+      const data = loadLeaderboard();
+      tbody.innerHTML = "";
+
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#cbd5e1;">No scores yet. Be the first player!</td></tr>`;
+        return;
+      }
+
+      data.slice(0, 20).forEach((row, index) => {
+        const rankInfo = getFaceitLevel(row.elo);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td><strong>${escapeHtml(row.name)}</strong></td>
+          <td style="color:#38bdf8;font-weight:700;">${row.elo}</td>
+          <td><span class="lvl-tag" style="color:${rankInfo.color};border:1px solid ${rankInfo.color};">LVL ${rankInfo.lvl}</span></td>
+          <td>${escapeHtml(row.score)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function refreshAllLeaderboards() {
+      renderLeaderboardTable("lb-body-start");
+      renderLeaderboardTable("lb-body-end");
+    }
+
+    /* ================= ИГРОВАЯ ЛОГИКА ================= */
+    const startScreen = document.getElementById("start-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+
+    const playerNameInput = document.getElementById("player-name");
+    const startBtn = document.getElementById("start-btn");
+    const restartBtn = document.getElementById("restart-btn");
+
+    const qNumEl = document.getElementById("q-num");
+    const qEloEl = document.getElementById("q-elo");
+    const qTimerEl = document.getElementById("q-timer");
+    const timerFillEl = document.getElementById("timer-fill");
+    const questionTextEl = document.getElementById("question-text");
+    const optionsContainerEl = document.getElementById("options-container");
+
+    const TIME_LIMIT = 15;
+    let roundQuestions = [];
+    let currentIdx = 0;
+    let totalElo = 0;
+    let correctCount = 0;
+    let playerName = "";
+    let timerInterval = null;
+    let timeLeft = TIME_LIMIT;
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startQuiz() {
+      const nameVal = playerNameInput.value.trim();
+      if (!nameVal) {
+        playerNameInput.style.borderColor = "#ef4444";
+        playerNameInput.focus();
+        return;
+      }
+      playerNameInput.style.borderColor = "rgba(148, 163, 184, 0.3)";
+      playerName = nameVal;
+
+      roundQuestions = shuffle(QUESTION_POOL).slice(0, 10);
+      currentIdx = 0;
+      totalElo = 0;
+      correctCount = 0;
+
+      startScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      clearInterval(timerInterval);
+      timeLeft = TIME_LIMIT;
+
+      qNumEl.textContent = `${currentIdx + 1} / ${roundQuestions.length}`;
+      qEloEl.textContent = totalElo;
+      qTimerEl.textContent = `${TIME_LIMIT} s`;
+      timerFillEl.style.width = "100%";
+
+      const item = roundQuestions[currentIdx];
+      questionTextEl.textContent = item.q;
+      optionsContainerEl.innerHTML = "";
+
+      shuffle(item.options).forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => onSelectAnswer(btn, opt === item.answer, item.answer);
+        optionsContainerEl.appendChild(btn);
+      });
+
+      const startTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        timeLeft = Math.max(0, TIME_LIMIT - elapsed);
+        qTimerEl.textContent = `${Math.ceil(timeLeft)} s`;
+        timerFillEl.style.width = `${(timeLeft / TIME_LIMIT) * 100}%`;
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          onTimeUp(item.answer);
+        }
+      }, 100);
+    }
+
+    function onSelectAnswer(selectedBtn, isCorrect, correctAnswer) {
+      clearInterval(timerInterval);
+      const buttons = optionsContainerEl.querySelectorAll(".option-btn");
+      buttons.forEach(b => {
+        b.disabled = true;
+        if (b.textContent === correctAnswer) b.classList.add("correct");
+      });
+
+      if (isCorrect) {
+        correctCount++;
+        const speedBonus = Math.round((timeLeft / TIME_LIMIT) * 75);
+        totalElo += 150 + speedBonus;
+        qEloEl.textContent = totalElo;
+      } else {
+        selectedBtn.classList.add("wrong");
+      }
+
+      setTimeout(nextQuestion, 1100);
+    }
+
+    function onTimeUp(correctAnswer) {
+      const buttons = optionsContainerEl.querySelectorAll(".option-btn");
+      buttons.forEach(b => {
+        b.disabled = true;
+        if (b.textContent === correctAnswer) b.classList.add("correct");
+      });
+      setTimeout(nextQuestion, 1100);
+    }
+
+    function nextQuestion() {
+      currentIdx++;
+      if (currentIdx < roundQuestions.length) {
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+
+      savePlayerResult(playerName, totalElo, correctCount, roundQuestions.length);
+      refreshAllLeaderboards();
+
+      const rank = getFaceitLevel(totalElo);
+      document.getElementById("res-correct").textContent = `${correctCount} / ${roundQuestions.length}`;
+      document.getElementById("res-elo").textContent = totalElo;
+
+      const lvlBadge = document.getElementById("res-level");
+      lvlBadge.textContent = rank.lvl;
+      lvlBadge.style.color = rank.color;
+      lvlBadge.style.borderColor = rank.color;
+      lvlBadge.style.boxShadow = `0 0 16px ${rank.color}66`;
+    }
+
+    startBtn.addEventListener("click", startQuiz);
+    playerNameInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") startQuiz();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      resultScreen.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+      refreshAllLeaderboards();
+    });
+
+    refreshAllLeaderboards();
+  </script>
+</body>
+</html>
