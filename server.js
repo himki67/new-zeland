@@ -9,10 +9,12 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: true }, pingInterval: 25000, pingTimeout: 20000 });
 const rooms = new Map();
 const MAX_PLAYERS = 24;
-app.use(express.static(path.join(__dirname, 'public')));
-app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
+// All site files (index.html and milford-sound.png) are in the repository root.
+app.use(express.static(__dirname));
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: rooms.size, questions: QUESTIONS.length }));
-app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
 const clean = (v, fallback='Игрок') => String(v || fallback).trim().replace(/[<>]/g,'').slice(0,24) || fallback;
 const safeQuestion = (q, reveal=false) => ({ text:q[0], textRu:q[4] || '', options:q[1], explanation:q[3], ...(reveal ? {correct:q[2]} : {}) });
 function state(r) {
@@ -41,7 +43,7 @@ io.on('connection', socket => {
     rooms.set(code,r); socket.join(code); socket.data.code=code; socket.emit('created',{code}); send(r);
   });
   socket.on('join', ({code,name}={}) => {
-    const c=String(code||'').replace(/\D/g,''); const r=rooms.get(c);
+    const c=String(code||'').replace(/\\D/g,''); const r=rooms.get(c);
     if(!r || r.phase!=='lobby' || r.players.length>=MAX_PLAYERS){socket.emit('errorMessage',{message:'Лобби не найдено, игра уже началась или достигнут лимит игроков.'});return;}
     if(r.players.some(p=>p.id===socket.id)) return;
     const team = r.players.filter(p=>p.team===0).length <= r.players.filter(p=>p.team===1).length ? 0 : 1;
