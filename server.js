@@ -16,7 +16,7 @@ app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: rooms.size, questions: QUESTIONS.length }));
 
 const clean = (v, fallback='Игрок') => String(v || fallback).trim().replace(/[<>]/g,'').slice(0,24) || fallback;
-const safeQuestion = (q, reveal=false) => ({ text:q[0], textRu:q[4] || '', options:q[1], explanation:q[3], ...(reveal ? {correct:q[2]} : {}) });
+const safeQuestion = (q, reveal=false) => ({ text:q[0], textRu:q[4] || '', options:q[1], explanation:q[3], factRu:q[5] || '', ...(reveal ? {correct:q[2]} : {}) });
 function state(r) {
   const current = r.order[r.index];
   const answered = r.players.filter(p => p.answer !== null).length;
