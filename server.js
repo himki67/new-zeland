@@ -77,15 +77,15 @@ io.on('connection', socket => {
     const r=rooms.get(socket.data.code); if(!r || r.phase!=='question' || !Number.isInteger(choice)) return;
     const p=r.players.find(x=>x.id===socket.id); if(!p || p.answer!==null || choice<0 || choice>3) return;
     p.answer=choice; if(choice===QUESTIONS[r.order[r.index]][2]) p.score++;
-    if(r.players.every(x=>x.answer!==null)) { r.phase='reveal'; r.revealUntil=Date.now()+25000; send(r); r.timer=setTimeout(()=>nextQuestion(r),25000); }
+    if(r.players.every(x=>x.answer!==null)) { r.phase='reveal'; r.revealUntil=Date.now()+15000; send(r); r.timer=setTimeout(()=>nextQuestion(r),15000); }
     else send(r);
   });
   socket.on('reveal', () => {
     const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='question') return;
-    r.phase='reveal'; r.revealUntil=Date.now()+25000; send(r); r.timer=setTimeout(()=>nextQuestion(r),25000);
+    r.phase='reveal'; r.revealUntil=Date.now()+15000; send(r); r.timer=setTimeout(()=>nextQuestion(r),15000);
   });
   socket.on('next', () => {
-    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='reveal' || Date.now()<(r.revealUntil||0)) return;
+    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='reveal') return;
     if(r.timer) clearTimeout(r.timer); nextQuestion(r);
   });
   socket.on('disconnect', () => {
@@ -101,7 +101,7 @@ io.on('connection', socket => {
       if(current.phase==='question' && active.length && active.every(x=>x.answer!==null)){current.phase='reveal';current.revealUntil=Date.now()+25000;send(current);current.timer=setTimeout(()=>nextQuestion(current),25000);} else send(current);
     },120000);
     const active=r.players.filter(x=>x.online!==false);
-    if(r.phase==='question' && active.length && active.every(x=>x.answer!==null)){r.phase='reveal';r.revealUntil=Date.now()+25000;send(r);r.timer=setTimeout(()=>nextQuestion(r),25000);} else send(r);
+    if(r.phase==='question' && active.length && active.every(x=>x.answer!==null)){r.phase='reveal';r.revealUntil=Date.now()+15000;send(r);r.timer=setTimeout(()=>nextQuestion(r),15000);} else send(r);
   });
 });
 const port=process.env.PORT||3000; server.listen(port,'0.0.0.0',()=>console.log(`Aotearoa Quest online on ${port}`));
