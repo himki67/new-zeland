@@ -22,7 +22,7 @@ function state(r) {
   const answered = r.players.filter(p => p.answer !== null).length;
   return {
     code:r.code, phase:r.phase, hostId:r.hostId,
-    players:r.players.map(p=>({id:p.id,name:p.name,team:p.team,score:p.score,answered:p.answer!==null})),
+    players:r.players.map(p=>({id:p.id,name:p.name,team:p.team,score:p.score,answered:p.answer!==null,online:p.online!==false})),
     index:r.index, total:r.order.length, answered, currentQuestion: current === undefined ? null : safeQuestion(QUESTIONS[current], r.phase==='reveal'||r.phase==='finished'),
     lastAnswers:r.phase==='reveal'||r.phase==='finished' ? r.players.map(p=>({id:p.id,name:p.name,team:p.team,answer:p.answer,correct:p.answer===QUESTIONS[current]?.[2]})) : [],
     teamScores:[0,1].map(t=>r.players.filter(p=>p.team===t).reduce((n,p)=>n+p.score,0)),
@@ -39,16 +39,30 @@ function nextQuestion(r) {
 io.on('connection', socket => {
   socket.on('create', ({name}={}) => {
     let code; do { code=String(100000+crypto.randomInt(900000)); } while(rooms.has(code));
-    const r={code,hostId:socket.id,players:[{id:socket.id,name:clean(name,'Ведущий'),team:0,score:0,answer:null}],order:[],index:0,phase:'lobby',timer:null};
-    rooms.set(code,r); socket.join(code); socket.data.code=code; socket.emit('created',{code}); send(r);
+    const r={code,hostId:socket.id,players:[{id:socket.id,token:crypto.randomBytes(24).toString('hex'),name:clean(name,'Ведущий'),team:0,score:0,answer:null,online:true}],order:[],index:0,phase:'lobby',timer:null};
+    rooms.set(code,r); socket.join(code); socket.data.code=code; socket.emit('created',{code,token:r.players[0].token}); send(r);
   });
   socket.on('join', ({code,name}={}) => {
     const c=String(code||'').replace(/\\D/g,''); const r=rooms.get(c);
     if(!r || r.phase!=='lobby' || r.players.length>=MAX_PLAYERS){socket.emit('errorMessage',{message:'Лобби не найдено, игра уже началась или достигнут лимит игроков.'});return;}
     if(r.players.some(p=>p.id===socket.id)) return;
     const team = r.players.filter(p=>p.team===0).length <= r.players.filter(p=>p.team===1).length ? 0 : 1;
-    r.players.push({id:socket.id,name:clean(name),team,score:0,answer:null});
-    socket.join(c); socket.data.code=c; socket.emit('joined',{code:c}); send(r);
+    const player={id:socket.id,token:crypto.randomBytes(24).toString('hex'),name:clean(name),team,score:0,answer:null,online:true}; r.players.push(player);
+    socket.join(c); socket.data.code=c; socket.emit('joined',{code:c,token:player.token}); send(r);
+  });
+  socket.on('resume', ({token}={}) => {
+    if(!token) return;
+    for(const r of rooms.values()){
+      const p=r.players.find(x=>x.token===token);
+      if(!p) continue;
+      const oldId=p.id;
+      if(p.disconnectTimer) clearTimeout(p.disconnectTimer);
+      p.disconnectTimer=null; p.id=socket.id; p.online=true;
+      if(r.hostId===oldId) r.hostId=socket.id;
+      socket.join(r.code); socket.data.code=r.code;
+      socket.emit('resumed',{code:r.code,token}); send(r); return;
+    }
+    socket.emit('resumeFailed');
   });
   socket.on('start', ({count}={}) => {
     const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='lobby' || r.players.length<2) return;
@@ -73,10 +87,18 @@ io.on('connection', socket => {
   });
   socket.on('disconnect', () => {
     const code=socket.data.code, r=rooms.get(code); if(!r) return;
-    r.players=r.players.filter(p=>p.id!==socket.id);
-    if(!r.players.length){if(r.timer)clearTimeout(r.timer);rooms.delete(code);return;}
-    if(r.hostId===socket.id){r.hostId=r.players[0].id;io.to(code).emit('notice','Ведущий вышел. Ведущим стал '+r.players[0].name+'.');}
-    if(r.phase==='question' && r.players.every(p=>p.answer!==null)){r.phase='reveal';send(r);r.timer=setTimeout(()=>nextQuestion(r),2500);} else send(r);
+    const p=r.players.find(x=>x.id===socket.id); if(!p) return;
+    p.online=false;
+    p.disconnectTimer=setTimeout(()=>{
+      const current=rooms.get(code); if(!current) return;
+      current.players=current.players.filter(x=>x.token!==p.token);
+      if(!current.players.length){if(current.timer)clearTimeout(current.timer);rooms.delete(code);return;}
+      if(current.hostId===socket.id){current.hostId=current.players[0].id;io.to(code).emit('notice','Ведущий не вернулся. Ведущим стал '+current.players[0].name+'.');}
+      const active=current.players.filter(x=>x.online!==false);
+      if(current.phase==='question' && active.length && active.every(x=>x.answer!==null)){current.phase='reveal';send(current);current.timer=setTimeout(()=>nextQuestion(current),2500);} else send(current);
+    },120000);
+    const active=r.players.filter(x=>x.online!==false);
+    if(r.phase==='question' && active.length && active.every(x=>x.answer!==null)){r.phase='reveal';send(r);r.timer=setTimeout(()=>nextQuestion(r),2500);} else send(r);
   });
 });
 const port=process.env.PORT||3000; server.listen(port,'0.0.0.0',()=>console.log(`Aotearoa Quest online on ${port}`));
