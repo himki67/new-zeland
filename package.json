@@ -1,8 +1,8 @@
 {
   "name": "aotearoa-quest-online",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Online multiplayer classroom quiz",
+  "description": "Multiplayer New Zealand classroom quiz",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=20" },

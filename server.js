@@ -1,43 +1,80 @@
 const express = require('express');
 const http = require('http');
-const { Server } = require('socket.io');
-const crypto = require('crypto');
 const path = require('path');
+const crypto = require('crypto');
+const { Server } = require('socket.io');
+const QUESTIONS = require('./questions.json');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: true }, pingInterval: 25000, pingTimeout: 20000 });
 const rooms = new Map();
+const MAX_PLAYERS = 24;
 app.use(express.static(path.join(__dirname, 'public')));
-app.get('/health', (_req, res) => res.json({ ok: true, rooms: rooms.size }));
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get('/health', (_req, res) => res.json({ ok: true, rooms: rooms.size, questions: QUESTIONS.length }));
 app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-const cleanName = n => String(n || 'Player').trim().slice(0, 24) || 'Player';
-function publicState(r) { return { round: r.round, index: r.index, players: r.players.map(p => ({ id:p.id, name:p.name, score:p.score })), turn:r.turn, answered:r.answered, finished:r.finished, last:r.last }; }
-function broadcast(r) { io.to(r.code).emit('game:state', publicState(r)); }
+const clean = (v, fallback='Игрок') => String(v || fallback).trim().replace(/[<>]/g,'').slice(0,24) || fallback;
+const safeQuestion = (q, reveal=false) => ({ text:q[0], textRu:q[4] || '', options:q[1], explanation:q[3], ...(reveal ? {correct:q[2]} : {}) });
+function state(r) {
+  const current = r.order[r.index];
+  const answered = r.players.filter(p => p.answer !== null).length;
+  return {
+    code:r.code, phase:r.phase, hostId:r.hostId,
+    players:r.players.map(p=>({id:p.id,name:p.name,team:p.team,score:p.score,answered:p.answer!==null})),
+    index:r.index, total:r.order.length, answered, currentQuestion: current === undefined ? null : safeQuestion(QUESTIONS[current], r.phase==='reveal'||r.phase==='finished'),
+    lastAnswers:r.phase==='reveal'||r.phase==='finished' ? r.players.map(p=>({id:p.id,name:p.name,team:p.team,answer:p.answer,correct:p.answer===QUESTIONS[current]?.[2]})) : [],
+    teamScores:[0,1].map(t=>r.players.filter(p=>p.team===t).reduce((n,p)=>n+p.score,0)),
+    isHostCanStart:r.players.length>=2 && r.phase==='lobby'
+  };
+}
+function send(r) { io.to(r.code).emit('state', state(r)); }
+function nextQuestion(r) {
+  if (r.phase !== 'reveal') return;
+  if (r.index >= r.order.length-1) r.phase='finished';
+  else { r.index++; r.players.forEach(p=>p.answer=null); r.phase='question'; }
+  send(r);
+}
 io.on('connection', socket => {
-  socket.on('room:create', ({name} = {}) => {
-    let code; do { code = String(100000 + crypto.randomInt(900000)); } while (rooms.has(code));
-    const room = { code, host:socket.id, players:[{id:socket.id,name:cleanName(name),score:0}], round:[],index:0,turn:0,answered:false,finished:false,last:null };
-    rooms.set(code, room); socket.join(code); socket.data.room=code; socket.emit('room:created',{code});
+  socket.on('create', ({name}={}) => {
+    let code; do { code=String(100000+crypto.randomInt(900000)); } while(rooms.has(code));
+    const r={code,hostId:socket.id,players:[{id:socket.id,name:clean(name,'Ведущий'),team:0,score:0,answer:null}],order:[],index:0,phase:'lobby',timer:null};
+    rooms.set(code,r); socket.join(code); socket.data.code=code; socket.emit('created',{code}); send(r);
   });
-  socket.on('room:join', ({code,name} = {}) => {
-    code=String(code||'').replace(/\D/g,''); const r=rooms.get(code);
-    if(!r || r.players.length>=2 || r.players.some(p=>p.id===socket.id)){socket.emit('room:error',{message:'Room not found or already full. Check the code.'});return;}
-    r.players.push({id:socket.id,name:cleanName(name),score:0}); socket.join(code); socket.data.room=code;
-    socket.emit('room:joined',{code,hostName:r.players[0].name}); io.to(r.host).emit('room:player',{name:r.players[1].name});
+  socket.on('join', ({code,name}={}) => {
+    const c=String(code||'').replace(/\D/g,''); const r=rooms.get(c);
+    if(!r || r.phase!=='lobby' || r.players.length>=MAX_PLAYERS){socket.emit('errorMessage',{message:'Лобби не найдено, игра уже началась или достигнут лимит игроков.'});return;}
+    if(r.players.some(p=>p.id===socket.id)) return;
+    const team = r.players.filter(p=>p.team===0).length <= r.players.filter(p=>p.team===1).length ? 0 : 1;
+    r.players.push({id:socket.id,name:clean(name),team,score:0,answer:null});
+    socket.join(c); socket.data.code=c; socket.emit('joined',{code:c}); send(r);
   });
-  socket.on('game:start', ({code,questions} = {}) => {
-    const r=rooms.get(String(code)); if(!r || r.host!==socket.id || r.players.length!==2 || !Array.isArray(questions))return;
-    r.round=questions.slice(0,40).filter(q=>Array.isArray(q)&&q.length>=4&&Array.isArray(q[1])&&q[1].length===4&&Number.isInteger(q[2])&&q[2]>=0&&q[2]<4);
-    if(!r.round.length)return; r.players.forEach(p=>p.score=0);r.index=0;r.turn=0;r.answered=false;r.finished=false;r.last=null;broadcast(r);
+  socket.on('start', ({count}={}) => {
+    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='lobby' || r.players.length<2) return;
+    const n=Math.max(5,Math.min(40,Number(count)||10));
+    r.order=Array.from({length:QUESTIONS.length},(_,i)=>i).sort(()=>Math.random()-.5).slice(0,n);
+    r.index=0; r.players.forEach(p=>{p.score=0;p.answer=null;}); r.phase='question'; send(r);
   });
-  socket.on('game:answer', ({code,choice} = {}) => {
-    const r=rooms.get(String(code)); if(!r||r.finished||r.answered||r.players[r.turn]?.id!==socket.id||!Number.isInteger(choice)||choice<0||choice>3)return;
-    const q=r.round[r.index],ok=choice===q[2];r.answered=true;r.last={choice,ok,correct:q[2],player:r.turn};if(ok)r.players[r.turn].score++;broadcast(r);
+  socket.on('answer', ({choice}={}) => {
+    const r=rooms.get(socket.data.code); if(!r || r.phase!=='question' || !Number.isInteger(choice)) return;
+    const p=r.players.find(x=>x.id===socket.id); if(!p || p.answer!==null || choice<0 || choice>3) return;
+    p.answer=choice; if(choice===QUESTIONS[r.order[r.index]][2]) p.score++;
+    if(r.players.every(x=>x.answer!==null)) { r.phase='reveal'; send(r); r.timer=setTimeout(()=>nextQuestion(r),3200); }
+    else send(r);
   });
-  socket.on('game:next', ({code} = {}) => {
-    const r=rooms.get(String(code));if(!r||r.host!==socket.id||!r.answered||r.finished)return;
-    if(r.index>=r.round.length-1)r.finished=true;else{r.index++;r.turn=(r.turn+1)%2;r.answered=false;r.last=null;}broadcast(r);
+  socket.on('reveal', () => {
+    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='question') return;
+    r.phase='reveal'; send(r); r.timer=setTimeout(()=>nextQuestion(r),3200);
   });
-  socket.on('disconnect',()=>{const code=socket.data.room,r=rooms.get(code);if(!r)return;if(r.host===socket.id){io.to(code).emit('room:closed');rooms.delete(code);}else{r.players=r.players.filter(p=>p.id!==socket.id);io.to(code).emit('room:player',{name:'Player left'});}});
+  socket.on('next', () => {
+    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='reveal') return;
+    if(r.timer) clearTimeout(r.timer); nextQuestion(r);
+  });
+  socket.on('disconnect', () => {
+    const code=socket.data.code, r=rooms.get(code); if(!r) return;
+    r.players=r.players.filter(p=>p.id!==socket.id);
+    if(!r.players.length){if(r.timer)clearTimeout(r.timer);rooms.delete(code);return;}
+    if(r.hostId===socket.id){r.hostId=r.players[0].id;io.to(code).emit('notice','Ведущий вышел. Ведущим стал '+r.players[0].name+'.');}
+    if(r.phase==='question' && r.players.every(p=>p.answer!==null)){r.phase='reveal';send(r);r.timer=setTimeout(()=>nextQuestion(r),2500);} else send(r);
+  });
 });
-const port=process.env.PORT||3000;server.listen(port,'0.0.0.0',()=>console.log(`Aotearoa Quest listening on ${port}`));
+const port=process.env.PORT||3000; server.listen(port,'0.0.0.0',()=>console.log(`Aotearoa Quest online on ${port}`));
