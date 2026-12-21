@@ -23,7 +23,7 @@ function state(r) {
   return {
     code:r.code, phase:r.phase, hostId:r.hostId, mode:r.mode,
     players:r.players.map(p=>({id:p.id,name:p.name,team:p.team,score:p.score,answered:p.answer!==null,online:p.online!==false})),
-    index:r.index, total:r.order.length, answered, currentQuestion: current === undefined ? null : safeQuestion(QUESTIONS[current], r.phase==='reveal'||r.phase==='finished'),
+    index:r.index, total:r.order.length, answered, revealUntil:r.revealUntil||null, currentQuestion: current === undefined ? null : safeQuestion(QUESTIONS[current], r.phase==='reveal'||r.phase==='finished'),
     lastAnswers:r.phase==='reveal'||r.phase==='finished' ? r.players.map(p=>({id:p.id,name:p.name,team:p.team,answer:p.answer,correct:p.answer===QUESTIONS[current]?.[2]})) : [],
     teamScores:[0,1].map(t=>r.players.filter(p=>p.team===t).reduce((n,p)=>n+p.score,0)),
     isHostCanStart:r.players.length>=(r.mode==='solo'?1:2) && r.phase==='lobby'
@@ -32,6 +32,8 @@ function state(r) {
 function send(r) { io.to(r.code).emit('state', state(r)); }
 function nextQuestion(r) {
   if (r.phase !== 'reveal') return;
+  if (r.timer) { clearTimeout(r.timer); r.timer=null; }
+  r.revealUntil=null;
   if (r.index >= r.order.length-1) r.phase='finished';
   else { r.index++; r.players.forEach(p=>p.answer=null); r.phase='question'; }
   send(r);
@@ -75,15 +77,15 @@ io.on('connection', socket => {
     const r=rooms.get(socket.data.code); if(!r || r.phase!=='question' || !Number.isInteger(choice)) return;
     const p=r.players.find(x=>x.id===socket.id); if(!p || p.answer!==null || choice<0 || choice>3) return;
     p.answer=choice; if(choice===QUESTIONS[r.order[r.index]][2]) p.score++;
-    if(r.players.every(x=>x.answer!==null)) { r.phase='reveal'; send(r); r.timer=setTimeout(()=>nextQuestion(r),3200); }
+    if(r.players.every(x=>x.answer!==null)) { r.phase='reveal'; r.revealUntil=Date.now()+25000; send(r); r.timer=setTimeout(()=>nextQuestion(r),25000); }
     else send(r);
   });
   socket.on('reveal', () => {
     const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='question') return;
-    r.phase='reveal'; send(r); r.timer=setTimeout(()=>nextQuestion(r),3200);
+    r.phase='reveal'; r.revealUntil=Date.now()+25000; send(r); r.timer=setTimeout(()=>nextQuestion(r),25000);
   });
   socket.on('next', () => {
-    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='reveal') return;
+    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='reveal' || Date.now()<(r.revealUntil||0)) return;
     if(r.timer) clearTimeout(r.timer); nextQuestion(r);
   });
   socket.on('disconnect', () => {
@@ -96,10 +98,10 @@ io.on('connection', socket => {
       if(!current.players.length){if(current.timer)clearTimeout(current.timer);rooms.delete(code);return;}
       if(current.hostId===socket.id){current.hostId=current.players[0].id;io.to(code).emit('notice','Ведущий не вернулся. Ведущим стал '+current.players[0].name+'.');}
       const active=current.players.filter(x=>x.online!==false);
-      if(current.phase==='question' && active.length && active.every(x=>x.answer!==null)){current.phase='reveal';send(current);current.timer=setTimeout(()=>nextQuestion(current),2500);} else send(current);
+      if(current.phase==='question' && active.length && active.every(x=>x.answer!==null)){current.phase='reveal';current.revealUntil=Date.now()+25000;send(current);current.timer=setTimeout(()=>nextQuestion(current),25000);} else send(current);
     },120000);
     const active=r.players.filter(x=>x.online!==false);
-    if(r.phase==='question' && active.length && active.every(x=>x.answer!==null)){r.phase='reveal';send(r);r.timer=setTimeout(()=>nextQuestion(r),2500);} else send(r);
+    if(r.phase==='question' && active.length && active.every(x=>x.answer!==null)){r.phase='reveal';r.revealUntil=Date.now()+25000;send(r);r.timer=setTimeout(()=>nextQuestion(r),25000);} else send(r);
   });
 });
 const port=process.env.PORT||3000; server.listen(port,'0.0.0.0',()=>console.log(`Aotearoa Quest online on ${port}`));
