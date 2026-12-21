@@ -21,12 +21,12 @@ function state(r) {
   const current = r.order[r.index];
   const answered = r.players.filter(p => p.answer !== null).length;
   return {
-    code:r.code, phase:r.phase, hostId:r.hostId,
+    code:r.code, phase:r.phase, hostId:r.hostId, mode:r.mode,
     players:r.players.map(p=>({id:p.id,name:p.name,team:p.team,score:p.score,answered:p.answer!==null,online:p.online!==false})),
     index:r.index, total:r.order.length, answered, currentQuestion: current === undefined ? null : safeQuestion(QUESTIONS[current], r.phase==='reveal'||r.phase==='finished'),
     lastAnswers:r.phase==='reveal'||r.phase==='finished' ? r.players.map(p=>({id:p.id,name:p.name,team:p.team,answer:p.answer,correct:p.answer===QUESTIONS[current]?.[2]})) : [],
     teamScores:[0,1].map(t=>r.players.filter(p=>p.team===t).reduce((n,p)=>n+p.score,0)),
-    isHostCanStart:r.players.length>=2 && r.phase==='lobby'
+    isHostCanStart:r.players.length>=(r.mode==='solo'?1:2) && r.phase==='lobby'
   };
 }
 function send(r) { io.to(r.code).emit('state', state(r)); }
@@ -37,14 +37,15 @@ function nextQuestion(r) {
   send(r);
 }
 io.on('connection', socket => {
-  socket.on('create', ({name}={}) => {
+  socket.on('create', ({name,mode}={}) => {
     let code; do { code=String(100000+crypto.randomInt(900000)); } while(rooms.has(code));
-    const r={code,hostId:socket.id,players:[{id:socket.id,token:crypto.randomBytes(24).toString('hex'),name:clean(name,'Ведущий'),team:0,score:0,answer:null,online:true}],order:[],index:0,phase:'lobby',timer:null};
+    const gameMode=['solo','duo','teams'].includes(mode)?mode:'duo';
+    const r={code,mode:gameMode,hostId:socket.id,players:[{id:socket.id,token:crypto.randomBytes(24).toString('hex'),name:clean(name,'Ведущий'),team:0,score:0,answer:null,online:true}],order:[],index:0,phase:'lobby',timer:null};
     rooms.set(code,r); socket.join(code); socket.data.code=code; socket.emit('created',{code,token:r.players[0].token}); send(r);
   });
   socket.on('join', ({code,name}={}) => {
     const c=String(code||'').replace(/\\D/g,''); const r=rooms.get(c);
-    if(!r || r.phase!=='lobby' || r.players.length>=MAX_PLAYERS){socket.emit('errorMessage',{message:'Лобби не найдено, игра уже началась или достигнут лимит игроков.'});return;}
+    if(!r || r.phase!=='lobby' || r.mode==='solo' || r.players.length>=(r.mode==='duo'?2:MAX_PLAYERS)){socket.emit('errorMessage',{message:!r?'Лобби не найдено.':r.mode==='solo'?'Это одиночный квиз — подключиться к нему нельзя.':'Игра уже началась или достигнут лимит игроков.'});return;}
     if(r.players.some(p=>p.id===socket.id)) return;
     const team = r.players.filter(p=>p.team===0).length <= r.players.filter(p=>p.team===1).length ? 0 : 1;
     const player={id:socket.id,token:crypto.randomBytes(24).toString('hex'),name:clean(name),team,score:0,answer:null,online:true}; r.players.push(player);
@@ -65,7 +66,7 @@ io.on('connection', socket => {
     socket.emit('resumeFailed');
   });
   socket.on('start', ({count}={}) => {
-    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='lobby' || r.players.length<2) return;
+    const r=rooms.get(socket.data.code); if(!r || r.hostId!==socket.id || r.phase!=='lobby' || r.players.length<(r.mode==='solo'?1:2)) return;
     const n=Math.max(5,Math.min(40,Number(count)||10));
     r.order=Array.from({length:QUESTIONS.length},(_,i)=>i).sort(()=>Math.random()-.5).slice(0,n);
     r.index=0; r.players.forEach(p=>{p.score=0;p.answer=null;}); r.phase='question'; send(r);
